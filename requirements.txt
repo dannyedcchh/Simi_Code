@@ -1,0 +1,12 @@
+# Servidor web (la interfaz es HTML + CSS + JavaScript propio, con D3 incluido en interfaz/web/vendor)
+flask==3.1.3
+# Figuras de los experimentos
+matplotlib==3.11.2
+numpy==2.5.3
+# Experimentos (estadística) y contraste con la librería de referencia
+scipy==1.18.1
+datasketch==2.0.0
+# Pruebas
+pytest==9.1.1
+hypothesis==6.170.40
+# El núcleo (carpeta nucleo/) solo usa la biblioteca estándar de Python.

@@ -1,0 +1,139 @@
+{
+  "n_archivos": 244,
+  "pares_posibles": 29646,
+  "pares_reutilizados": 151,
+  "pares_con_J_mayor_igual_umbral": 133,
+  "parametros": {
+    "k_grama": 5,
+    "num_perm": 128,
+    "umbral": 0.8,
+    "b": 9,
+    "r": 13,
+    "repeticiones": 30
+  },
+  "simicode": {
+    "recuperacion": {
+      "mediana": 0.8145695364238411,
+      "ic95": [
+        0.8145695364238411,
+        0.8245033112582781
+      ],
+      "media": 0.8209713024282561,
+      "min": 0.7748344370860927,
+      "max": 0.8609271523178808
+    },
+    "recuperacion_vs_exacto": {
+      "mediana": 0.924812030075188,
+      "ic95": [
+        0.924812030075188,
+        0.9360902255639098
+      ],
+      "media": 0.9320802005012531,
+      "min": 0.8796992481203008,
+      "max": 0.9774436090225563
+    },
+    "precision": {
+      "mediana": 1.0,
+      "ic95": [
+        1.0,
+        1.0
+      ],
+      "media": 1.0,
+      "min": 1.0,
+      "max": 1.0
+    },
+    "f1": {
+      "mediana": 0.8978102189781023,
+      "ic95": [
+        0.8978102189781023,
+        0.9038076416337286
+      ],
+      "media": 0.9015811927506965,
+      "min": 0.8731343283582089,
+      "max": 0.9252669039145908
+    },
+    "frac_comparaciones": {
+      "mediana": 0.004283883154557107,
+      "ic95": [
+        0.0042164204277136885,
+        0.004300748836267962
+      ],
+      "media": 0.004274888124311318,
+      "min": 0.00408149497402685,
+      "max": 0.004520002698509074
+    },
+    "tiempo_s": {
+      "mediana": 3.0246453690000408,
+      "ic95": [
+        2.9375610640000787,
+        3.349848159999965
+      ],
+      "media": 3.202386131199997,
+      "min": 2.6742408209998985,
+      "max": 4.15586615899997
+    }
+  },
+  "datasketch": {
+    "recuperacion": {
+      "mediana": 0.8145695364238411,
+      "ic95": [
+        0.8145695364238411,
+        0.8211920529801324
+      ],
+      "media": 0.8152317880794702,
+      "min": 0.7748344370860927,
+      "max": 0.847682119205298
+    },
+    "recuperacion_vs_exacto": {
+      "mediana": 0.924812030075188,
+      "ic95": [
+        0.924812030075188,
+        0.9323308270676691
+      ],
+      "media": 0.925563909774436,
+      "min": 0.8796992481203008,
+      "max": 0.9624060150375939
+    },
+    "precision": {
+      "mediana": 1.0,
+      "ic95": [
+        1.0,
+        1.0
+      ],
+      "media": 1.0,
+      "min": 1.0,
+      "max": 1.0
+    },
+    "frac_comparaciones": {
+      "mediana": 0.004250151791135397,
+      "ic95": [
+        0.0042164204277136885,
+        0.004300748836267962
+      ],
+      "media": 0.004263644336504081,
+      "min": 0.0040477636106051405,
+      "max": 0.004486271335087364
+    }
+  },
+  "exacto_todos_los_pares": {
+    "precision": 1.0,
+    "recuperacion": 0.8807947019867549,
+    "f1": 0.9366197183098591,
+    "vp": 133,
+    "fp": 0,
+    "fn": 18,
+    "tiempo_s": 1.2056366450000269
+  },
+  "pruebas": {
+    "wilcoxon_recuperacion_mayor_0.90_p": 0.999999197270846,
+    "wilcoxon_recuperacion_vs_exacto_mayor_0.90_p": 1.8058571213844925e-06,
+    "wilcoxon_frac_comparaciones_menor_0.05_p": 8.208004983082186e-07,
+    "tamano_efecto_r_frac": 0.8751105151024546,
+    "wilcoxon_pareada_simicode_vs_datasketch_p": 0.261490048747407
+  },
+  "decision": {
+    "comparaciones_menor_5pct": true,
+    "recuperacion_etiquetados_al_menos_90pct": false,
+    "recuperacion_vs_exacto_al_menos_90pct": true
+  }
+}

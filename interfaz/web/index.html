@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SimiCode: código reutilizado entre entregas</title>
+<link rel="stylesheet" href="/web/estilos.css">
+<script src="/web/vendor/d3.min.js"></script>
+</head>
+<body>
+<header class="barra">
+  <a class="marca" href="#" data-modo="revision" aria-label="SimiCode, inicio">
+    <span>SimiCode</span>
+  </a>
+  <nav class="modos" aria-label="Modos">
+    <button data-modo="revision" class="activo">Revisión</button>
+    <button data-modo="metodo">Método</button>
+    <button data-modo="evidencia">Evidencia</button>
+  </nav>
+  <div class="acciones" id="acciones">
+    <span class="estado-lote" id="estado-lote"></span>
+    <button class="btn-barra" data-abrir="cargar">Cargar lote</button>
+    <button class="btn-barra" data-abrir="parametros" disabled>Parámetros</button>
+    <button class="btn-barra" data-abrir="buscar" disabled>Buscar fragmento</button>
+    <div class="menu-export">
+      <button class="btn-barra" id="btn-exportar" disabled aria-haspopup="true">Exportar</button>
+      <div class="menu" id="menu-exportar" hidden>
+        <a data-formato="csv">Ranking de sospechosos (CSV)</a>
+        <a data-formato="candidatos">Todos los pares revisados (CSV)</a>
+        <a data-formato="json">Ranking en JSON</a>
+        <a data-formato="html">Reporte completo (HTML)</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ======================================================= REVISIÓN -->
+  <section id="modo-revision" class="modo activo">
+    <div id="bienvenida" class="bienvenida">
+      <div class="bienvenida-texto">
+        <h1>¿Qué entregas comparten código?</h1>
+        <p>SimiCode compara todas las entregas de un curso y ordena los pares según cuánto código
+          tienen en común, aunque se hayan cambiado nombres, comentarios, espacios o el orden de las funciones.</p>
+        <div class="opciones-carga">
+          <button class="btn-primario" data-fuente="ejemplos">Abrir los 6 ejemplos legibles</button>
+          <button class="btn-secundario" data-fuente="corpus">Abrir el corpus de prueba (244 entregas)</button>
+        </div>
+        <div class="capacidades">
+          <div><b>Código base del profesor</b><span>Descuenta el esqueleto que entregó el curso para que no cuente como copia.</span></div>
+          <div><b>Niveles de riesgo</b><span>Cada par se marca como alta, media o baja probabilidad de copia.</span></div>
+          <div><b>Ajustes visibles</b><span>Siempre ves qué se descontó y qué se omitió en el análisis.</span></div>
+        </div>
+      </div>
+      <label class="zona-soltar" id="zona-soltar">
+        <input type="file" id="entrada-archivos" multiple accept=".py,.java,.c,.h,.cpp,.cc,.hpp,.cs,.js,.ts,.zip" hidden>
+        <strong>Suelta aquí las entregas</strong>
+        <span>Archivos .py, .java, .c, .cpp, .cs o .js, o un ZIP con todas<br>(también puedes hacer clic para elegirlos)</span>
+      </label>
+    </div>
+
+    <div id="mesa" class="mesa" hidden>
+      <div class="franja" id="franja"></div>
+      <div class="ajustes" id="ajustes" hidden></div>
+      <div class="mesa-cuerpo">
+        <aside class="ranking" aria-label="Ranking de pares">
+          <div class="ranking-cab">
+            <h2>Pares revisados</h2>
+            <input type="search" id="filtro" placeholder="Filtrar por nombre de archivo">
+            <div class="interruptor" role="group" aria-label="Qué pares mostrar">
+              <button data-ver="sospechosos" class="activo">Sobre el umbral</button>
+              <button data-ver="todos">Todos</button>
+            </div>
+          </div>
+          <ol id="lista-pares" class="lista-pares"></ol>
+          <div id="grupos" class="grupos"></div>
+        </aside>
+        <div class="escenario">
+          <div class="escenario-cab" id="escenario-cab">
+            <div class="interruptor" role="group" aria-label="Vista del lote">
+              <button data-vista="constelacion" class="activo">Constelación</button>
+              <button data-vista="matriz">Matriz</button>
+            </div>
+            <p class="ayuda" id="ayuda-vista"></p>
+          </div>
+          <div id="vista-constelacion" class="vista"><svg id="grafo"></svg><div class="leyenda" id="leyenda-grafo"></div></div>
+          <div id="vista-matriz" class="vista" hidden>
+            <div class="matriz-cont"><canvas id="lienzo-matriz"></canvas></div>
+            <div class="histograma"><h3>Similitud de todos los pares</h3><svg id="histograma"></svg></div>
+          </div>
+          <div id="vista-par" class="vista vista-par" hidden></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================= MÉTODO -->
+  <section id="modo-metodo" class="modo pagina">
+    <div class="pagina-cab">
+      <h1>Cómo se calcula la similitud</h1>
+      <p>Escribe o cambia los dos fragmentos. Cada etapa se vuelve a calcular con el núcleo del software.</p>
+    </div>
+    <div class="fragmentos">
+      <div><div class="etq"><span class="chip a">A</span>Fragmento A</div>
+        <textarea id="frag-a" spellcheck="false">def suma(lista):
+    total = 0
+    for x in lista:
+        total += x
+    return total
+</textarea></div>
+      <div><div class="etq"><span class="chip b">B</span>Fragmento B</div>
+        <textarea id="frag-b" spellcheck="false">def acumular(valores):
+    # versión copiada
+    s = 0
+    for v in valores:
+        s += v
+    return s * 1
+</textarea></div>
+    </div>
+    <div class="controles-metodo">
+      <label>Tokens por k-grama <output id="k-salida">3</output><input type="range" id="k-metodo" min="1" max="8" value="3"></label>
+      <label>Funciones hash a mostrar <output id="nf-salida">8</output><input type="range" id="nf-metodo" min="4" max="32" value="8"></label>
+    </div>
+    <div class="metodo-cuerpo">
+      <nav class="indice" aria-label="Etapas">
+        <a href="#p1">Normalización</a><a href="#p2">Conjuntos de k-gramas</a><a href="#p3">Índice de Jaccard</a>
+        <a href="#p4">MinHash</a><a href="#p5">LSH</a><a href="#p6">Laboratorio de bandas</a>
+      </nav>
+      <div class="etapas" id="etapas">
+        <article id="p1"><h2>Normalización</h2><div class="cuerpo" id="c1"></div></article>
+        <article id="p2"><h2>Conjuntos de k-gramas</h2><div class="cuerpo" id="c2"></div></article>
+        <article id="p3"><h2>Índice de Jaccard</h2><div class="cuerpo" id="c3"></div></article>
+        <article id="p4"><h2>MinHash</h2><div class="cuerpo" id="c4"></div></article>
+        <article id="p5"><h2>LSH</h2><div class="cuerpo" id="c5"></div></article>
+        <article id="p6"><h2>Laboratorio de bandas</h2>
+          <p>Con k = b·r funciones hash, un par con similitud s llega a revisión con probabilidad
+            1 − (1 − s<sup>r</sup>)<sup>b</sup>. El área sombreada en magenta son los falsos positivos
+            esperados y la azul, los falsos negativos.</p>
+          <div class="laboratorio">
+            <div class="lab-controles">
+              <label>Funciones hash <output id="lab-k-salida">128</output>
+                <input type="range" id="lab-k" min="0" max="5" value="3"></label>
+              <label>Umbral deseado <output id="lab-t-salida">0,80</output>
+                <input type="range" id="lab-t" min="30" max="95" step="5" value="80"></label>
+              <label class="casilla"><input type="checkbox" id="lab-manual"> Elegir b y r a mano</label>
+              <label>Bandas (b) <output id="lab-b-salida"></output><input type="range" id="lab-b" min="1" max="64" value="9" disabled></label>
+              <label>Filas por banda (r) <output id="lab-r-salida"></output><input type="range" id="lab-r" min="1" max="32" value="13" disabled></label>
+              <dl class="lab-cifras" id="lab-cifras"></dl>
+            </div>
+            <svg id="curva-s"></svg>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================= EVIDENCIA -->
+  <section id="modo-evidencia" class="modo pagina">
+    <div class="pagina-cab">
+      <h1>Evidencia</h1>
+      <p>Lo que respalda los resultados: casos calculados a mano, el experimento con 30 repeticiones y las figuras.</p>
+    </div>
+    <article class="bloque-ev">
+      <div class="bloque-cab"><h2>Validación mínima</h2>
+        <button class="btn-primario" id="btn-validar">Ejecutar los casos ahora</button></div>
+      <p>Cada caso compara un valor calculado con lápiz y papel con el que produce el núcleo.</p>
+      <div id="tabla-validacion"></div>
+    </article>
+    <article class="bloque-ev">
+      <div class="bloque-cab"><h2>El error de MinHash baja como 1/√k</h2>
+        <button class="btn-secundario" id="btn-error-k">Medir con 100 repeticiones</button></div>
+      <svg id="grafico-error"></svg>
+    </article>
+    <article class="bloque-ev">
+      <h2>Hipótesis</h2>
+      <p>Con 128 funciones hash y umbral 0,8, LSH recupera al menos el 90 % de los pares reutilizados realizando menos del 5 % de las comparaciones.</p>
+      <div id="hipotesis"></div>
+    </article>
+    <article class="bloque-ev exp" id="experimentos" aria-labelledby="exp-titulo">
+      <div class="bloque-cab"><h2 id="exp-titulo">Figuras del experimento</h2></div>
+      <p>Gráficos interactivos construidos con los datos de <code>experimentos/resultados/</code>. Pasa el cursor para ver cada par,
+        cambia la vista con los botones y amplía cualquier figura.</p>
+      <div class="exp-resumen">
+        <div class="exp-kpis" id="exp-kpis" aria-live="polite"></div>
+        <div class="exp-control">
+          <button class="btn-primario" id="btn-exp-ejecutar">Ejecutar experimentos</button>
+          <label class="casilla"><input type="checkbox" id="exp-rapido"> Modo rápido (sin Fig. 2 ni Fig. 4)</label>
+          <div class="exp-progreso" id="exp-progreso" role="status" hidden><div class="pista"><i></i></div><span></span></div>
+          <p class="nota" id="exp-entorno"></p>
+        </div>
+      </div>
+      <div class="exp-rejilla" id="exp-rejilla"></div>
+    </article>
+  </section>
+</main>
+
+<!-- ======================================================= PANELES -->
+<div class="velo" id="velo" hidden></div>
+
+<aside class="panel" id="panel-cargar" hidden aria-label="Cargar lote">
+  <div class="panel-cab"><h2>Cargar un lote</h2><button class="cerrar" aria-label="Cerrar">×</button></div>
+  <button class="opcion" data-fuente="ejemplos"><b>Ejemplos legibles</b><span>Seis entregas cortas en Python y Java, con dos copias disfrazadas.</span></button>
+  <button class="opcion" data-fuente="corpus"><b>Corpus de prueba</b><span>244 entregas ficticias con 151 pares reutilizados en cinco niveles de disfraz.</span></button>
+  <label class="opcion"><b>Tus archivos o un ZIP</b><span>Elige varios archivos de código o el ZIP que descargaste del aula virtual.</span>
+    <input type="file" id="entrada-panel" multiple accept=".py,.java,.c,.h,.cpp,.cc,.hpp,.cs,.js,.ts,.zip"></label>
+</aside>
+
+<aside class="panel" id="panel-parametros" hidden aria-label="Parámetros">
+  <div class="panel-cab"><h2>Parámetros del análisis</h2><button class="cerrar" aria-label="Cerrar">×</button></div>
+  <form id="form-parametros">
+    <div class="presets" aria-label="Presets de análisis">
+      <button type="button" data-preset="tarea">Tarea corta</button>
+      <button type="button" data-preset="proyecto">Proyecto extenso</button>
+      <button type="button" data-preset="examen">Examen: solo copias literales</button>
+    </div>
+    <label>Tokens por k-grama <output data-para="k"></output><input type="range" name="k" min="2" max="12" value="5"></label>
+    <label>Funciones hash de MinHash <output data-para="num_perm"></output>
+      <select name="num_perm"><option>16</option><option>32</option><option>64</option><option selected>128</option><option>256</option></select></label>
+    <label>Umbral de similitud <output data-para="umbral"></output><input type="range" name="umbral" min="0.3" max="0.95" step="0.05" value="0.8"></label>
+    <label class="casilla"><input type="checkbox" name="auto" checked> Elegir bandas y filas automáticamente</label>
+    <div class="par-campos"><label>Bandas (b)<input type="number" name="b" min="1" value="9"></label>
+      <label>Filas (r)<input type="number" name="r" min="1" value="13"></label></div>
+    <label class="casilla"><input type="checkbox" name="exhaustivo"> Verificar todos los pares, sin LSH</label>
+    <label class="casilla"><input type="checkbox" name="norm_id" checked> Reemplazar identificadores por ID</label>
+    <label class="casilla"><input type="checkbox" name="norm_lit" checked> Reemplazar literales por NUM y STR</label>
+    <label>Tamaño mínimo de entrega (tokens)<input type="number" name="min_tokens" min="0" max="10000" value="0"></label>
+    <p class="nota">Las entregas más cortas que esto no se comparan. Evita falsos positivos con archivos casi vacíos.</p>
+    <label>Código base del profesor (opcional)
+      <textarea name="codigo_base" rows="6" spellcheck="false" placeholder="Pega aquí el esqueleto que entregó el profesor"></textarea></label>
+    <p class="nota">Lo que aparezca en este código no cuenta como copia: se descuenta de todas las entregas antes de comparar.</p>
+    <label>Semilla<input type="number" name="semilla" value="1" min="0"></label>
+    <p class="nota" id="nota-bandas"></p>
+    <button class="btn-primario" type="submit">Volver a analizar</button>
+  </form>
+</aside>
+
+<aside class="panel panel-ancho" id="panel-buscar" hidden aria-label="Buscar fragmento">
+  <div class="panel-cab"><h2>Buscar un fragmento en el lote</h2><button class="cerrar" aria-label="Cerrar">×</button></div>
+  <p class="nota">El fragmento consulta el índice LSH y solo se compara con los candidatos que este devuelve.</p>
+  <textarea id="texto-buscar" spellcheck="false" placeholder="Pega aquí el código"></textarea>
+  <button class="btn-primario" id="btn-buscar">Buscar</button>
+  <div id="resultado-busqueda"></div>
+</aside>
+
+<div class="visor" id="visor" hidden><img alt=""><p></p></div>
+<div class="exp-modal" id="exp-modal" role="dialog" aria-modal="true" aria-labelledby="exp-modal-titulo" hidden>
+  <div class="exp-modal-caja">
+    <header class="exp-cab"><div><h3 id="exp-modal-titulo"></h3><p id="exp-modal-sub"></p></div>
+      <button class="cerrar" aria-label="Cerrar">×</button></header>
+    <div class="exp-cuerpo" id="exp-modal-cuerpo"></div>
+  </div>
+</div>
+<div class="aviso" id="aviso" role="status" hidden></div>
+
+<script type="module" src="/web/js/main.js"></script>
+</body>
+</html>
